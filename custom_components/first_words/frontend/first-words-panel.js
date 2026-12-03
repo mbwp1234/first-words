@@ -48,7 +48,9 @@ var CSS = [
 '.hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 8px}',
 '.hero h1{margin:2px 0;font:800 34px/1.05 var(--display)}',
 '.hero .lead{display:flex;align-items:flex-start;gap:4px;min-width:0}',
-'.menu{margin:-6px 0 0 -14px;color:var(--ink)}',
+'.menu{margin:-6px 0 0 -14px;color:var(--ink);display:flex;align-items:center;gap:2px}',
+'.home-orb{width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:20px;background:none;cursor:pointer;margin-right:6px}',
+'.home-orb .orb{width:26px;height:26px;border-radius:9px;background:linear-gradient(160deg,#4F6FC9 0%,#8C7CD6 55%,#F2A47A 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}',
 '.banner{margin:8px 16px 0;padding:12px 14px;border-radius:14px;background:#FBE9E7;color:var(--danger);font-size:14px;font-weight:600;line-height:1.35}',
 '.banner.info{background:var(--gold-soft);color:var(--gold-ink)}',
 '',
@@ -2355,11 +2357,27 @@ return {
   setNarrow: function (narrow) {
     var slot = $('menu-slot');
     if (!narrow) { slot.innerHTML = ''; return; }
-    if (!slot.firstChild && customElements.get('ha-menu-button')) {
-      var b = document.createElement('ha-menu-button');
-      b.hass = host.hass; b.narrow = true;
-      slot.appendChild(b);
-    } else if (slot.firstChild) { slot.firstChild.hass = host.hass; }
+    var mb = slot.querySelector('ha-menu-button');
+    if (!mb && customElements.get('ha-menu-button')) {
+      mb = document.createElement('ha-menu-button');
+      mb.hass = host.hass; mb.narrow = true;
+      slot.insertBefore(mb, slot.firstChild);
+    } else if (mb) { mb.hass = host.hass; }
+    // The house's way home (0.6.0): the same Home orb the other apps lead their
+    // dock with. This app has no tab bar, so it sits beside the menu button and
+    // moves HA's own router back to Skylight, the way HA's navigate() does.
+    if (!slot.querySelector('.home-orb')) {
+      var h = document.createElement('button');
+      h.className = 'home-orb'; h.type = 'button'; h.setAttribute('aria-label', 'Home');
+      h.innerHTML = '<span class="orb" aria-hidden="true"></span>';
+      h.addEventListener('click', function () {
+        history.pushState(null, '', '/skylight-phone');
+        var ev = new Event('location-changed', { bubbles: true, composed: true });
+        ev.detail = { replace: false };
+        window.dispatchEvent(ev);
+      });
+      slot.appendChild(h);
+    }
   },
   destroy: function () {
     window.removeEventListener('beforeunload', onBeforeUnload);
