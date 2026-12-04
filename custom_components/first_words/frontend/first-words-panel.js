@@ -11,7 +11,7 @@
  */
 (function () {
 'use strict';
-var VERSION = '0.5.0';
+var VERSION = '0.7.0';
 /* The element is named per version: a browser can't redefine a custom element, so an
  * unversioned name kept the OLD code running in the HA app until a full reload. HA asks
  * for the name matching the installed manifest version (see __init__.py). */
@@ -2354,9 +2354,12 @@ $('s-book').addEventListener('click', function () { makeFile('keepsake', this, '
 boot();
 
 return {
-  setNarrow: function (narrow) {
+  /* HA's "Always hide the sidebar" leaves narrow false at desktop width while
+     the sidebar is a drawer, so the menu button shows for either. The Home orb
+     stays a phone thing: on a desk the drawer is the way home. */
+  setNarrow: function (narrow, sbHidden) {
     var slot = $('menu-slot');
-    if (!narrow) { slot.innerHTML = ''; return; }
+    if (!narrow && !sbHidden) { slot.innerHTML = ''; return; }
     var mb = slot.querySelector('ha-menu-button');
     if (!mb && customElements.get('ha-menu-button')) {
       mb = document.createElement('ha-menu-button');
@@ -2366,7 +2369,9 @@ return {
     // The house's way home (0.6.0): the same Home orb the other apps lead their
     // dock with. This app has no tab bar, so it sits beside the menu button and
     // moves HA's own router back to Skylight, the way HA's navigate() does.
-    if (!slot.querySelector('.home-orb')) {
+    var orb = slot.querySelector('.home-orb');
+    if (orb && !narrow) orb.remove();
+    if (narrow && !orb) {
       var h = document.createElement('button');
       h.className = 'home-orb'; h.type = 'button'; h.setAttribute('aria-label', 'Home');
       h.innerHTML = '<span class="orb" aria-hidden="true"></span>';
@@ -2394,10 +2399,11 @@ class FirstWordsPanel extends HTMLElement {
   set hass(h) {
     this._hass = h;
     if (!this._app && this.isConnected) this._start();
-    else if (this._app) this._app.setNarrow(this._narrow);
+    else if (this._app) this._menu();
   }
+  _menu() { this._app.setNarrow(this._narrow, !!(this._hass && this._hass.dockedSidebar === 'always_hidden')); }
   get hass() { return this._hass; }
-  set narrow(n) { this._narrow = n; if (this._app) this._app.setNarrow(n); }
+  set narrow(n) { this._narrow = n; if (this._app) this._menu(); }
   get narrow() { return this._narrow; }
   set panel(p) { this._panel = p; }
   set route(r) { this._route = r; }
@@ -2420,7 +2426,7 @@ class FirstWordsPanel extends HTMLElement {
     var root = this.shadowRoot || this.attachShadow({ mode: 'open' });
     root.innerHTML = '<style>' + CSS + '</style>' + HTML;
     this._app = createApp(this, root);
-    this._app.setNarrow(this._narrow);
+    this._menu();
   }
 }
 customElements.define(TAG, FirstWordsPanel);
