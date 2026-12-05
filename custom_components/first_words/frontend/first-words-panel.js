@@ -11,7 +11,7 @@
  */
 (function () {
 'use strict';
-var VERSION = '0.8.0';
+var VERSION = '0.9.0';
 /* The element is named per version: a browser can't redefine a custom element, so an
  * unversioned name kept the OLD code running in the HA app until a full reload. HA asks
  * for the name matching the installed manifest version (see __init__.py). */
@@ -1158,8 +1158,9 @@ function renderList() {
       month = m;
     }
     var len = clipLen(w), au = hasAudio(w), cap = !au && !w._pending;
-    var meta = fmtDate(w.date, { month: 'short', day: 'numeric' }) + ' · ' +
-      (au ? (len ? clock(len) + ' clip' : 'clip') : 'no clip yet') + (w.videoFile || w._video ? ' · video' : '');
+    /* No clip is said by the mic button on the row; the line said it again (2026-12-05). */
+    var meta = fmtDate(w.date, { month: 'short', day: 'numeric' }) +
+      (au ? ' · ' + (len ? clock(len) + ' clip' : 'clip') : '') + (w.videoFile || w._video ? ' · video' : '');
     var c0 = C.people[0] && w.heardBy === C.people[0].label ? ' c0' : (bothLabel() && w.heardBy === bothLabel() ? ' both' : '');
     html += '<li class="wcard">' +
       (cap

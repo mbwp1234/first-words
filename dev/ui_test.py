@@ -353,7 +353,7 @@ def main() -> int:
         pg.click("#v-detail [data-go='list']"); pg.wait_for_timeout(200)
         check("list shows a mic for it", pg.locator(f'[data-capture="{qball["id"]}"]').count() == 1)
         check("Both chip on the list", pg.locator(f'[data-open="{qball["id"]}"] .chip.both').inner_text() == "Mama & Dada")
-        check("its line says no clip yet", "no clip yet" in pg.inner_text(f'[data-open="{qball["id"]}"]'))
+        check("its line does not repeat the mic (v0.9.0)", "clip" not in pg.inner_text(f'[data-open="{qball["id"]}"]'))
         pg.screenshot(path=str(OUT / "s11_list_to_capture.png"))
         metas = [pg.locator(".wmeta").nth(i).bounding_box()["height"] for i in range(pg.locator(".wmeta").count())]
         check(f"no meta line wraps on the phone ({[round(m) for m in metas]})", max(metas) < 22)
