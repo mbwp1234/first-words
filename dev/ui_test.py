@@ -131,10 +131,12 @@ def main() -> int:
         print("list")
         check("summary shows 2 words", pg.inner_text("#summary .sum-n").strip() == "2" and "words so far" in pg.inner_text("#summary"))
         check("title is the child's name", pg.inner_text("#list-title") == "Robin")
-        check("CTA uses the child's name", pg.inner_text("#cta-label") == "Robin said something new")
+        check("CTA uses the child's name", "Robin said something" in pg.inner_text('nav [data-k="t:add"]'))
         check("first-word badge on the oldest", pg.locator(".chip.first").count() == 1)
-        bottom = pg.locator("#v-list .bottombar").bounding_box()
-        check("bottom bar pinned to the viewport bottom", abs(bottom["y"] + bottom["height"] - 844) < 2)
+        bottom = pg.locator('nav[aria-label="House"]').bounding_box()
+        check("the house bar floats just off the viewport bottom", 820 <= bottom["y"] + bottom["height"] <= 844)
+        quick = pg.locator('#v-list [data-go="quick"]').bounding_box()
+        check("'Just add a word' sits right above the bar", 0 < bottom["y"] - quick["y"] - quick["height"] < 30)
         pg.screenshot(path=str(OUT / "s1_list.png"))
 
         pg.click('[data-play="a1"]'); pg.wait_for_timeout(500)
@@ -142,7 +144,7 @@ def main() -> int:
         pg.click('[data-play="a1"]')
 
         print("add from video")
-        pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(200)
+        pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(200)
         check("who-heard defaults to the signed-in parent (Alex -> Mama)",
               pg.get_attribute('[data-heard="Mama"]', "aria-pressed") == "true")
         pg.set_input_files("#file-in", str(video))
@@ -300,7 +302,7 @@ def main() -> int:
         pg.screenshot(path=str(OUT / "s5_saved.png"), full_page=True)
 
         print("offline queue")
-        pg.click('#v-saved [data-go="list"]'); pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(200)
+        pg.click('#v-saved [data-go="list"]'); pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(200)
         pg.set_input_files("#file-in", str(memo))
         pg.wait_for_selector("#c-trim:not([hidden])", timeout=10000)
         pg.fill("#f-word", "up")
@@ -383,9 +385,9 @@ def main() -> int:
         pg.wait_for_function("() => /so far/.test(document.querySelector('first-words-panel').shadowRoot.getElementById('summary').textContent)", timeout=10000)
         pg.wait_for_timeout(400)
         hero = pg.locator("#v-list .hero").bounding_box()
-        bb = pg.locator("#v-list .bottombar").bounding_box()
+        bb = pg.locator('nav[aria-label="House"]').bounding_box()
         check(f"under a 59px header the hero starts right below it (y={hero['y']:.0f})", 59 <= hero["y"] <= 61)
-        check(f"and the bottom bar ends at the screen's bottom ({bb['y'] + bb['height']:.0f})", abs(bb["y"] + bb["height"] - 844) < 2)
+        check(f"and the bottom bar stays at the screen's bottom ({bb['y'] + bb['height']:.0f})", 820 <= bb["y"] + bb["height"] <= 844)
         pg.screenshot(path=str(OUT / "s8_phone_offset.png"))
         pg = b.new_page(viewport={"width": 1280, "height": 800})
         pg.goto(base + "/?side=256")
@@ -396,8 +398,7 @@ def main() -> int:
         check(f"desktop list is a multi-column grid (columns at {xs})", len(xs) >= 2)
         metas = [cards.nth(i).locator(".wmeta").bounding_box()["height"] for i in range(cards.count())]
         check(f"no card's meta line wraps on desktop ({[round(m) for m in metas]})", max(metas) < 22)
-        bb = pg.locator("#v-list .bottombar").bounding_box()
-        check("desktop bottom bar stays inside the panel, clear of the sidebar", bb["x"] >= 256)
+        check("on a desktop the house bar is a rail down the left", pg.locator('nav[aria-label="House"]').bounding_box()["height"] > 500)
         pg.screenshot(path=str(OUT / "s9_desktop_list.png"))
         pg.locator(".wopen").first.click(); pg.wait_for_timeout(300)
         dc = pg.locator(".dcard").bounding_box()
@@ -430,7 +431,7 @@ def main() -> int:
                             "-f", "mov", str(mov)], check=True)
             pg = b.new_page(viewport={"width": 390, "height": 844})
             pg.goto(base + "/"); pg.wait_for_timeout(800)
-            pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(200)
+            pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(200)
             # Same file, but the iPhone picker may hand it over with no type: both must work.
             pg.set_input_files("#file-in", files=[{"name": mov.name, "mimeType": "video/quicktime", "buffer": mov.read_bytes()}])
             pg.wait_for_selector("#c-trim:not([hidden])", timeout=20000); pg.wait_for_timeout(300)
@@ -468,7 +469,7 @@ def main() -> int:
                            "  const req = {}; return { objectStore: () => ({ put: () => req, delete: () => req }) }; }; })();")
         pg.goto(base + "/"); pg.wait_for_timeout(800)
         check("init script removed the APIs", pg.evaluate("() => !navigator.mediaDevices && !navigator.audioSession"))
-        pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(200)
+        pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(200)
         with pg.expect_file_chooser(timeout=3000) as fc:
             pg.click("#rec-start")
         check("record button opens the camera instead of failing", fc.value is not None)
@@ -499,7 +500,7 @@ def main() -> int:
         pg.click('#v-detail [data-go="list"], #v-detail .back') if pg.locator('#v-detail .back').count() else None
         pg.evaluate("() => document.querySelector('first-words-panel')._app._debug")
         pg.goto(base + "/"); pg.wait_for_timeout(800)
-        pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(200)
+        pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(200)
         pg.set_input_files("#file-in", str(mov))
         pg.wait_for_selector("#c-trim:not([hidden])", timeout=20000)
         pg.fill("#f-word", "hung-word"); pg.click("#save")
@@ -524,7 +525,7 @@ def main() -> int:
         coarse = pg.evaluate("() => matchMedia('(pointer: coarse)').matches")
         check("touch page reports a coarse pointer", coarse)
         with pg.expect_file_chooser(timeout=3000) as fc:
-            pg.click('#v-list [data-go="add"]')
+            pg.click('nav [data-k="t:add"]')
         el = fc.value.element
         check("on a phone the add button opens the rear camera for video",
               el.get_attribute("id") == "cam-in" and el.get_attribute("capture") == "environment" and el.get_attribute("accept") == "video/*")
@@ -537,7 +538,7 @@ def main() -> int:
         pg.goto(base + "/"); pg.wait_for_timeout(800)
         opened = []
         pg.on("filechooser", lambda f: opened.append(f))
-        pg.click('#v-list [data-go="add"]'); pg.wait_for_timeout(500)
+        pg.click('nav [data-k="t:add"]'); pg.wait_for_timeout(500)
         check("on a computer it opens the add screen, no file picker", pg.locator("#v-add").is_visible() and not opened)
         pg.close()
         b.close()
@@ -550,7 +551,7 @@ def main() -> int:
             for f in real:
                 pg = b.new_page(viewport={"width": 390, "height": 844})
                 pg.goto(base + "/"); pg.wait_for_timeout(800)
-                pg.click('#v-list [data-go="add"]'); pg.set_input_files("#file-in", str(f))
+                pg.click('nav [data-k="t:add"]'); pg.set_input_files("#file-in", str(f))
                 pg.wait_for_selector("#c-trim:not([hidden])", timeout=60000); pg.wait_for_timeout(300)
                 check(f"{f.name}: waveform drawn", "No waveform" not in pg.inner_text("#trim-hint"))
                 pg.close()
